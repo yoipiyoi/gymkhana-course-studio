@@ -1,11 +1,281 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font:14px system-ui;color:#172334;background:#e5e8ed}body{height:100dvh;display:flex;flex-direction:column}header,footer{background:white;padding:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}header b{margin-right:auto}button,select{font:inherit;padding:9px;border:1px solid #bac5d2;border-radius:7px;color:inherit;background:white}button.active{background:#245b86;color:white}button:disabled{opacity:.4}main{flex:1;min-height:0;display:flex;overflow:hidden}nav{width:106px;display:flex;flex-direction:column;gap:5px;background:#f6f7f9;padding:6px;overflow:auto}#stage{flex:1;min-width:0;min-height:0;touch-action:none;overflow:hidden}svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}footer{font-size:12px}nav input{width:100%}@media(max-width:600px){nav{width:79px}nav button{font-size:12px;padding:8px 2px}}
-</style></head><body><header><b>COURSE STUDIO 2.1</b><select id="input"><option value="auto">入力自動判別</option><option value="pen">ペンのみ作図</option><option value="all">指も作図</option></select><button id="undo">↶</button><button id="redo">↷</button><button id="fit">全体表示</button><button id="export">SVG出力</button><button id="save">保存</button><button id="open">読込</button><input id="file" type="file" accept=".json" hidden></header><main><nav><button data-mode="draw" class="active">手描き</button><button data-mode="curve">点打ち曲線</button><button id="finish">曲線確定</button><button data-mode="line">直線</button><button data-mode="cone">△ パイロン</button><button data-mode="arrow">→ 矢印</button><button data-mode="select">選択・編集</button><button data-mode="pan">画面移動</button><button id="del">選択削除</button><button id="rotate">矢印回転</button><button id="clear">新規</button><label>線幅<input id="width" type="range" min="1" max="5" step=".5" value="2.5"></label></nav><div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 760"><rect width="400" height="760" fill="white"/><rect x="20" y="20" width="360" height="720" fill="none" stroke="#111"/><path d="M20 650H380" stroke="#111"/><g font-size="16" text-anchor="middle" fill="#111"><text x="60" y="680">START</text><text x="340" y="680">GOAL</text></g><g id="art"></g><g id="draft"></g></svg></div></main><footer id="status">起動中…</footer><script>
-window.addEventListener('error',e=>{document.getElementById('status').textContent='実行エラー: '+e.message});
-(()=>{'use strict';const $=id=>document.getElementById(id),svg=$('svg'),art=$('art'),draft=$('draft'),NS=svg.namespaceURI;const blank=()=>({items:[[38,650],[82,650],[318,650],[362,650]].map(p=>({type:'cone',p})),width:2.5});let state=blank(),past=[],future=[],mode='draw',selected=-1,points=[],penSeen=false,gesture=null,touches=new Map(),view=[0,0,400,760];const copy=x=>JSON.parse(JSON.stringify(x)),distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);function status(t){$('status').textContent=t}function persist(){try{localStorage.setItem('gymkhana-v21',JSON.stringify(state))}catch(e){status('端末内保存不可：JSON保存を利用してください')}}function pt(p){return Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)}function valid(s){return s&&Number.isFinite(s.width)&&s.width>=1&&s.width<=5&&Array.isArray(s.items)&&s.items.every(o=>o&&((o.type==='route'&&Array.isArray(o.p)&&o.p.length>=2&&o.p.every(pt))||(['cone','arrow'].includes(o.type)&&pt(o.p)&&(o.type!=='arrow'||Number.isFinite(o.a)))))}try{let s=JSON.parse(localStorage.getItem('gymkhana-v21'));if(valid(s))state=s}catch(e){}function checkpoint(){past.push(copy(state));if(past.length>60)past.shift();future=[]}function commit(){persist();render()}function node(tag,a,parent){let n=document.createElementNS(NS,tag);for(let k in a)n.setAttribute(k,a[k]);parent.appendChild(n);return n}function curve(p,straight=false){if(!p.length)return '';let d='M'+p[0].join(' ');for(let i=0;i<p.length-1;i++){let a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],e=p[Math.min(p.length-1,i+2)];d+=straight?' L'+c.join(' '):' C'+[b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6,...c].join(' ')}return d}function simplify(p,t=4){if(p.length<=2)return p;let a=p[0],b=p[p.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,m=0,j=0;for(let i=1;i<p.length-1;i++){let u=l?Math.max(0,Math.min(1,((p[i][0]-a[0])*dx+(p[i][1]-a[1])*dy)/l)):0,d=distance(p[i],[a[0]+u*dx,a[1]+u*dy]);if(d>m){m=d;j=i}}return m>t?simplify(p.slice(0,j+1),t).slice(0,-1).concat(simplify(p.slice(j),t)):[a,b]}function render(clean=false){art.replaceChildren();draft.replaceChildren();state.items.forEach((o,i)=>{let g=node('g',{'data-i':i},art),col=!clean&&selected===i?'#2467b1':'#111';if(o.type==='route'){let d=curve(o.p,o.straight);if(!clean)node('path',{d,fill:'none',stroke:'transparent','stroke-width':18},g);node('path',{d,fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g);if(!clean&&selected===i)o.p.forEach(([x,y],j)=>node('circle',{cx:x,cy:y,r:5,fill:'white',stroke:col,'stroke-width':1.5,'data-j':j},g))}else if(o.type==='cone'){let[x,y]=o.p;node('path',{d:'M'+x+' '+(y-12)+' L'+(x-6)+' '+(y+6)+' H'+(x+6)+' Z',fill:'white',stroke:selected===i&&!clean?col:'#e23d37','stroke-width':1.6},g)}else{node('path',{d:'M-7 -7 L2 0 L-7 7',transform:'translate('+o.p.join(' ')+') rotate('+o.a+')',fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g)}});if(!clean&&points.length){node('path',{d:curve(points,mode==='line'||mode==='arrow'),fill:'none',stroke:'#2467b1','stroke-width':state.width,'stroke-linecap':'round','pointer-events':'none'},draft);if(mode==='curve')points.forEach(([x,y])=>node('circle',{cx:x,cy:y,r:3,fill:'#2467b1'},draft))}$('undo').disabled=!past.length;$('redo').disabled=!future.length;$('width').value=state.width}
-function coord(x,y){let p=svg.createSVGPoint();p.x=x;p.y=y;let m=svg.getScreenCTM();if(!m)return [0,0];p=p.matrixTransform(m.inverse());return[p.x,p.y]}function setView(v){view=v;svg.setAttribute('viewBox',v.join(' '))}function hit(e){let n=e.target.closest('[data-i]');return n?{i:+n.dataset.i,j:e.target.hasAttribute('data-j')?+e.target.dataset.j:null}:null}function panStart(e){return {kind:'pan',id:e.pointerId,start:[e.clientX,e.clientY],v:view.slice(),hit:hit(e)}}function pinchStart(){let [a,b]=[...touches.values()];let mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];gesture={kind:'pinch',d:Math.max(1,distance(a,b)),anchor:coord(...mid),v:view.slice()}}
-svg.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();let p=coord(e.clientX,e.clientY),touch=e.pointerType==='touch';if(e.pointerType==='pen'){penSeen=true;if(gesture&&!gesture.pen){if(gesture.before)state=gesture.before;gesture=null;touches.clear();points=[]}status('ペン検出 · 自動判別では指は移動・選択')}if(touch&&gesture&&gesture.pen)return;if(touch)touches.set(e.pointerId,[e.clientX,e.clientY]);try{svg.setPointerCapture(e.pointerId)}catch(_){}if(touches.size===2){if(gesture&&gesture.before)state=gesture.before;points=[];pinchStart();render();return}if(gesture)return;let nav=mode==='pan'||(touch&&($('input').value==='pen'||($('input').value==='auto'&&penSeen)));if(nav){let h=hit(e);if(h&&selected===h.i){gesture={kind:'edit',id:e.pointerId,h,p,before:copy(state),moved:false};return}gesture=panStart(e);return}if(mode==='curve'){points.push(p);render();return}if(mode==='cone'){checkpoint();state.items.push({type:'cone',p});commit();return}if(mode==='select'){let h=hit(e);selected=h?h.i:-1;if(h)gesture={kind:'edit',id:e.pointerId,h,p,before:copy(state),moved:false,pen:e.pointerType==='pen'};render();return}points=[p];gesture={kind:mode,id:e.pointerId,pen:e.pointerType==='pen',p};render()});
-svg.addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY]);if(!gesture)return;e.preventDefault();let g=gesture;if(g.kind==='pinch'&&touches.size>=2){let[a,b]=[...touches.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],w=Math.max(100,Math.min(1600,g.v[2]*g.d/Math.max(1,distance(a,b))));setView([g.v[0],g.v[1],w,w*1.9]);let q=coord(...mid);setView([view[0]+g.anchor[0]-q[0],view[1]+g.anchor[1]-q[1],view[2],view[3]]);return}if(g.id!==e.pointerId)return;if(g.kind==='pan'){setView(g.v);let a=coord(...g.start),b=coord(e.clientX,e.clientY);setView([g.v[0]+a[0]-b[0],g.v[1]+a[1]-b[1],g.v[2],g.v[3]]);return}let p=coord(e.clientX,e.clientY);if(g.kind==='edit'){if(distance(p,g.p)<1&&!g.moved)return;g.moved=true;let o=state.items[g.h.i],orig=g.before.items[g.h.i],delta=q=>[q[0]+p[0]-g.p[0],q[1]+p[1]-g.p[1]];if(o.type==='route'){o.p=g.h.j!==null?orig.p.map((q,j)=>j===g.h.j?p:q):orig.p.map(delta)}else o.p=delta(orig.p)}else if(g.kind==='line'||g.kind==='arrow')points=[g.p,p];else if(distance(p,points[points.length-1])>1.5)points.push(p);render()});
-function end(e,cancel=false){touches.delete(e.pointerId);let g=gesture;if(!g)return;if(g.kind==='pinch'){if(touches.size===1){let[id,p]=[...touches.entries()][0];gesture={kind:'pan',id,start:p,v:view.slice(),hit:null}}else gesture=null;return}if(g.id!==e.pointerId)return;gesture=null;if(cancel){if(g.before)state=g.before;points=[];render();return}if(g.kind==='pan'){if(distance(g.start,[e.clientX,e.clientY])<5){selected=g.hit?g.hit.i:-1;render()}return}if(g.kind==='edit'){if(g.moved){past.push(g.before);future=[];commit()}return}let p=coord(e.clientX,e.clientY);if(g.kind==='arrow'){checkpoint();state.items.push({type:'arrow',p:g.p,a:distance(p,g.p)>2?Math.atan2(p[1]-g.p[1],p[0]-g.p[0])*180/Math.PI:-90})}else if(distance(g.p,p)>2||points.length>2){if(distance(points[points.length-1],p)>1)points.push(p);checkpoint();state.items.push({type:'route',p:g.kind==='line'?[g.p,p]:simplify(points),straight:g.kind==='line'})}points=[];commit()}svg.addEventListener('pointerup',e=>end(e));svg.addEventListener('pointercancel',e=>end(e,true));svg.addEventListener('lostpointercapture',e=>end(e,true));svg.addEventListener('contextmenu',e=>e.preventDefault());
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;points=[];selected=-1;document.querySelectorAll('[data-mode]').forEach(q=>q.classList.toggle('active',q===b));status(b.textContent+' モード');render()});$('finish').onclick=()=>{if(mode==='curve'&&points.length>1){checkpoint();state.items.push({type:'route',p:copy(points)});points=[];commit()}};$('undo').onclick=()=>{if(past.length){future.push(copy(state));state=past.pop();selected=-1;points=[];commit()}};$('redo').onclick=()=>{if(future.length){past.push(copy(state));state=future.pop();selected=-1;points=[];commit()}};$('fit').onclick=()=>setView([0,0,400,760]);$('del').onclick=()=>{if(selected>=0){checkpoint();state.items.splice(selected,1);selected=-1;commit()}};$('rotate').onclick=()=>{if(state.items[selected]?.type==='arrow'){checkpoint();state.items[selected].a+=45;commit()}};$('clear').onclick=()=>{if(confirm('新規コースを作成しますか？')){checkpoint();state=blank();selected=-1;points=[];commit()}};$('width').onchange=()=>{checkpoint();state.width=+$('width').value;commit()};function download(s,type,name){let u=URL.createObjectURL(new Blob([s],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}$('save').onclick=()=>download(JSON.stringify(state),'application/json','course.json');$('open').onclick=()=>$('file').click();$('file').onchange=async()=>{try{let s=JSON.parse(await $('file').files[0].text());if(!valid(s))throw Error();checkpoint();state=s;selected=-1;points=[];commit()}catch(e){status('読込失敗：対応するJSONを選択してください')}$('file').value=''};$('export').onclick=()=>{render(true);let s=svg.cloneNode(true);s.setAttribute('viewBox','0 0 400 760');s.setAttribute('width','400');s.setAttribute('height','760');download(new XMLSerializer().serializeToString(s),'image/svg+xml','course.svg');render()};render();status('準備完了 · 自動判別：ペン検出前は指も作図できます');
-})()</script></body></html>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-51OrvP1OXvviGimPnyF3AfDbat5/6srtutZPfxMGHtk='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:#e9edf3;--ink:#192435;--sub:#516074;--panel:#ffffffef;--blue:#0061cb;--hair:#10244020;--dot:#c8cfd9}
+@media(prefers-color-scheme:dark){:root{--bg:#15191f;--ink:#f3f6fa;--sub:#bdc8da;--panel:#272d36f5;--hair:#ffffff22;--dot:#303843;--blue:#126bdb}}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg)}
+body{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select{font:inherit;font-weight:550;background:transparent;border:none;border-radius:13px;min-width:44px;min-height:44px;color:inherit;cursor:pointer;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px}
+button:disabled{opacity:.35;cursor:default}
+button:active:not(:disabled){background:var(--hair)}
+:focus-visible{outline:3px solid #f0961b}
+header,footer,.row{display:flex;align-items:center;gap:5px}
+header,footer{background:var(--panel);padding:6px 14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--hair)}
+b{font-size:18px;letter-spacing:-.6px}
+small,footer,p{font-size:13px;color:var(--sub)}
+.push{margin-right:auto}
+main{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:90px minmax(0,1fr) 104px;min-height:0;flex:1;background:radial-gradient(var(--dot) .85px,transparent 1px) 0 0/16px 16px}
+nav,aside{display:flex;align-self:center;flex-direction:column;gap:4px;max-height:100%;overflow:auto;padding:6px;background:var(--panel);border:1px solid var(--hair);border-radius:22px;box-shadow:0 5px 20px #14244410}
+nav{margin-left:9px}aside{margin-right:9px}
+nav button{flex-direction:column;gap:2px;font-size:12px;padding:5px 0;min-height:56px}
+aside button{font-size:13px;padding:0 2px}
+.active,.primary{background:var(--blue);color:white}
+.danger{color:#cf342a}
+@media(prefers-color-scheme:dark){.danger{color:#ff857f}}
+.icon{width:22px;height:22px;flex:none}
+#stage{overflow:hidden;min-height:0;touch-action:none}
+#svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;color-scheme:light}
+#svg>rect:first-child{filter:drop-shadow(0 3px 5px #18233422)}
+footer{min-height:36px;border-top:1px solid var(--hair)}
+dialog{border:none;border-radius:24px;background:var(--panel);color:inherit;width:min(360px,94vw);padding:20px;box-shadow:0 12px 60px #0003}
+dialog::backdrop{background:#15233260}
+dialog button{width:100%;justify-content:start}
+dialog .row button{width:auto}
+label{display:flex;align-items:center;gap:12px;min-height:44px}
+input[type=range]{flex:1;min-width:0;height:44px}
+select,.soft{background:var(--hair);padding:0 9px}
+[hidden]{display:none!important}
+@media(max-width:760px){header{padding:4px;gap:2px}header b,header small,.long{display:none}header .push{margin:0}select{font-size:13px;max-width:125px}main{grid-template-columns:68px minmax(0,1fr) 72px}nav,aside{margin:0;padding:3px}aside button{font-size:12px}footer{padding:5px}#status{font-size:12px}}
+@media(max-width:520px){main{grid-template-columns:62px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}aside{grid-column:1/-1;flex-direction:row;overflow:auto}aside button{flex:none;padding:0 7px}#saved{display:none}header button{padding:0 6px}}
+</style></head><body>
+<header><div class="push"><b>Course Studio</b> <small>2.2</small></div>
+<button id="undo" aria-label="取り消す" title="取り消す"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 7v2"/></svg></button><button id="redo" aria-label="やり直す" title="やり直す"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l6 6-6 6M20 10H10q-7 0-7 7v2"/></svg></button>
+<select id="input" aria-label="描画入力"><option value="auto">自動判別</option><option value="pen">ペンのみ作図</option><option value="all">指も作図</option></select>
+<button id="settings" aria-label="作図設定"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5m4 0h9M3 17h9m4 0h5M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></button><button id="files" class="primary" aria-label="保存・読込・書き出し"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H3v11h18V10h-2M12 15V2m-5 5 5-5 5 5"/></svg><span class="long">ファイル</span></button></header>
+<main><nav aria-label="作図ツール"><button data-mode="draw" aria-pressed="true" class="active"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 17 2l5 5L9 20l-7 2zM14 5l5 5M4 15l5 5"/></svg>手描き</button><button data-mode="curve" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19C12 19 10 5 22 5M2 16v6m20-20v6"/></svg>曲線</button><button data-mode="line" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4M2 18l4 4M18 2l4 4"/></svg>直線</button><button data-mode="cone" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 5 20h14zM9 10h6M3 21h18"/></svg>パイロン</button><button data-mode="arrow" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 20 5H9m11 0v11"/></svg>矢印</button><button data-mode="select" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2 21 13l-8 1 4 7-3 1-4-7-5 5Z"/></svg>編集</button><button data-mode="pan" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>移動</button></nav><div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="コース図の編集領域" viewBox="-12 -22.8 424 805.6"><rect width="400" height="760" fill="white"/><rect x="20" y="20" width="360" height="720" fill="none" stroke="#111"/><path d="M20 650H380" stroke="#111"/><g font-size="16" text-anchor="middle" fill="#111"><text x="60" y="680">START</text><text x="340" y="680">GOAL</text></g><g id="art"></g><g id="draft"></g></svg></div>
+<aside aria-label="編集操作">
+<button id="finish" class="primary" hidden>曲線確定</button><button id="back" hidden>点を戻す</button>
+<button id="plus" aria-label="拡大">＋</button><button id="fit">全体表示</button><button id="minus" aria-label="縮小">−</button>
+<button id="rotate" hidden>45° 回転</button><button id="del" class="danger" hidden>選択削除</button>
+</aside></main>
+<footer><span id="status" class="push" role="status">起動中…</span><span id="saved"></span></footer>
+<dialog id="menu"><div class="row"><b class="push">ファイル</b><button data-close>閉じる</button></div>
+<button id="save">編集データを保存（JSON）</button><button id="open">編集データを開く</button><input id="file" type="file" accept=".json" hidden>
+<button id="export">SVGを書き出す</button><button id="png">PNGを書き出す</button><button id="clear" class="danger">新規コース</button>
+<p>自動保存はこのブラウザの直近の図面のみです。大切な図面はJSONで保存してください。</p></dialog>
+<dialog id="prefs"><div class="row"><b class="push">作図設定</b><button data-close>完了</button></div>
+<label>線幅<input id="width" type="range" min="1" max="5" step=".5" value="2.5"></label>
+<label>手描き補正<input id="strength" type="range" min="1" max="10" value="4"></label>
+<label><input type="checkbox" id="panOnly">指の操作を移動・拡大縮小に限定</label>
+<p>自動判別では初回のペン検出後、指でタップして選択、余白をドラッグして移動できます。2本指で拡大・縮小。曲線は通過点を置いて「曲線確定」を押します。</p>
+</dialog><script>window.addEventListener('error',e=>{document.getElementById('status').textContent='実行エラー: '+e.message});
+(()=>{'use strict';const $=id=>document.getElementById(id),svg=$('svg'),art=$('art'),draft=$('draft'),NS=svg.namespaceURI;const blank=()=>({items:[[38,650],[82,650],[318,650],[362,650]].map(p=>({type:'cone',p})),width:2.5});let state=blank(),past=[],future=[],mode='draw',selected=-1,points=[],penSeen=false,gesture=null,touches=new Map(),view=[-12,-22.8,424,805.6];const copy=x=>JSON.parse(JSON.stringify(x)),distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const home=view.slice(),key='gymkhana-v21',maxBytes=2097152
+let blocked=false,last=null,ink=[],frame=0
+const hints={draw:'手描き',curve:'通過点をタップ',line:'始点から終点へドラッグ',cone:'タップして配置',arrow:'進行方向へドラッグ',pan:'ドラッグで移動',select:'線を選んで青い点を移動'}
+function status(t){$('status').textContent=t}
+function hint(){status(hints[mode]+'　·　'+($('panOnly').checked||$('input').value==='pen'||$('input').value==='auto'&&penSeen?'指は移動'+($('panOnly').checked?'':'・選択'):'指も作図'))}
+function pt(p){return Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)}
+function valid(s){
+ let count=0
+ return s&&Number.isFinite(s.width)&&s.width>=1&&s.width<=5&&Array.isArray(s.items)&&s.items.length<=2000&&s.items.every(o=>o&&(o.type==='route'?Array.isArray(o.p)&&o.p.length>=2&&(count+=o.p.length)<=40000&&o.p.every(pt)&&(o.straight===undefined||typeof o.straight==='boolean'):pt(o.p)&&(o.type==='cone'||o.type==='arrow'&&Number.isFinite(o.a))))
+}
+function parse(raw){
+ if(raw.length>maxBytes)throw Error()
+ let s=JSON.parse(raw)
+ if(!valid(s))throw Error()
+ return {width:s.width,items:s.items.map(({type,p,a,straight})=>type==='route'?{type,p,straight:!!straight}:type==='arrow'?{type,p,a}:{type,p})}
+}
+try{last=localStorage.getItem(key);if(last!==null)state=parse(last);
+$('saved').textContent=last?'前回の図面を復元':'端末内に自動保存'}
+catch{blocked=true;
+$('saved').textContent='復元不可・自動保存停止'}
+function persist(){
+ try{
+ if(blocked||localStorage.getItem(key)!==last){blocked=true;throw Error()}
+ const data=JSON.stringify(state)
+ localStorage.setItem(key,data);last=data;
+$('saved').textContent='端末内に保存済み'
+ }catch{$('saved').textContent='自動保存停止・JSON保存推奨';status('自動保存できません。ファイルからJSON保存してください')}
+}
+function remember(s){past.push(s);if(past.length>30)past.shift();future=[]}
+function checkpoint(){remember(copy(state))}
+function commit(){
+ if(!valid(state)){state=past.pop()||blank();selected=-1;status('図面の上限を超えたため変更を戻しました')}
+ else persist()
+ render()
+}
+function node(tag,a,parent){let n=document.createElementNS(NS,tag);for(let k in a)n.setAttribute(k,a[k]);parent.appendChild(n);return n}
+function curve(p,straight=false){if(!p.length)return '';let d='M'+p[0].join(' ');for(let i=0;i<p.length-1;i++){let a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],e=p[Math.min(p.length-1,i+2)];d+=straight?' L'+c.join(' '):' C'+[b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6,...c].join(' ')}return d}
+function simplify(p,t){
+ const out=[p[0]],stack=[[0,p.length-1]]
+ while(stack.length){
+ let [i,k]=stack.pop(),a=p[i],b=p[k],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,m=t,j=0
+ for(let n=i+1;n<k;n++){let u=l?Math.max(0,Math.min(1,((p[n][0]-a[0])*dx+(p[n][1]-a[1])*dy)/l)):0,d=Math.hypot(p[n][0]-a[0]-u*dx,p[n][1]-a[1]-u*dy);if(d>m){m=d;j=n}}
+ if(j)stack.push([j,k],[i,j]);else out.push(b)
+ }
+ return out
+}
+function render(clean=false){art.replaceChildren();draft.replaceChildren();state.items.forEach((o,i)=>{let g=node('g',{'data-i':i},art),col=!clean&&selected===i?'#2467b1':'#111';if(o.type==='route'){let d=curve(o.p,o.straight);if(!clean)node('path',{d,fill:'none',stroke:'transparent','stroke-width':18},g);node('path',{d,fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g);if(!clean&&selected===i)o.p.forEach(([x,y],j)=>node('circle',{cx:x,cy:y,r:5,fill:'white',stroke:col,'stroke-width':1.5,'data-j':j},g))}else if(o.type==='cone'){let[x,y]=o.p;if(!clean)node('circle',{cx:x,cy:y,r:14,fill:'transparent'},g);node('path',{d:'M'+x+' '+(y-12)+' L'+(x-6)+' '+(y+6)+' H'+(x+6)+' Z',fill:'white',stroke:selected===i&&!clean?col:'#e23d37','stroke-width':1.6},g)}else{if(!clean)node('circle',{cx:o.p[0],cy:o.p[1],r:14,fill:'transparent'},g);node('path',{d:'M-7 -7 L2 0 L-7 7',transform:'translate('+o.p.join(' ')+') rotate('+o.a+')',fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g)}});
+ if(!clean){preview();sync()}
+}
+function sync(){
+ $('undo').disabled=!past.length&&!points.length;
+$('redo').disabled=!future.length||!!points.length
+ $('width').value=state.width;
+$('del').hidden=selected<0;
+$('rotate').hidden=state.items[selected]?.type!=='arrow'
+ $('finish').hidden=$('back').hidden=mode!=='curve';
+$('finish').disabled=points.length<2;
+$('back').disabled=!points.length
+}
+function preview(){
+ draft.replaceChildren()
+ const p=ink.length?ink:points
+ if(!p.length)return
+ node('path',{d:ink.length?'M'+p.join(' L'):curve(p),fill:'none',stroke:'#0063ce','stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},draft)
+ if(!ink.length)points.forEach(([cx,cy])=>node('circle',{cx,cy,r:4,fill:'#0063ce'},draft))
+}
+function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;preview()})}
+function coord(x,y){let p=svg.createSVGPoint();p.x=x;p.y=y;let m=svg.getScreenCTM();if(!m)return [0,0];p=p.matrixTransform(m.inverse());return[p.x,p.y]}
+function setView(v){view=v;svg.setAttribute('viewBox',v.join(' '))}
+function hit(e){let n=e.target.closest('[data-i]');return n?{i:+n.dataset.i,j:e.target.hasAttribute('data-j')?+e.target.dataset.j:null}:null}
+function panStart(e){return {kind:'pan',id:e.pointerId,start:[e.clientX,e.clientY],v:view.slice(),hit:hit(e)}}
+function pinchStart(){let [a,b]=[...touches.values()];let mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];gesture={kind:'pinch',d:Math.max(1,distance(a,b)),anchor:coord(...mid),v:view.slice()}}
+
+function zoom(f){const w=Math.min(848,Math.max(60,view[2]*f));setView([view[0]+(view[2]-w)/2,view[1]+(view[3]-1.9*w)/2,w,1.9*w])}
+$('plus').onclick=()=>zoom(.8);
+$('minus').onclick=()=>zoom(1.25)
+function abort(){
+ if(gesture?.before)state=gesture.before
+ gesture=null;ink=[];touches.clear();render()
+}
+window.addEventListener('blur',abort)
+const xy=e=>[e.clientX,e.clientY],inside=([x,y])=>x>=0&&x<=400&&y>=0&&y<=760
+svg.addEventListener('pointerdown',e=>{
+ if(e.button>0)return
+ e.preventDefault()
+ const p=coord(...xy(e)),pen=e.pointerType==='pen',touch=e.pointerType==='touch',h=hit(e)
+ if(pen){penSeen=true;if(gesture&&!gesture.pen)abort();hint()}
+ if(touch&&(gesture?.pen||touches.size>=2))return
+ try{svg.setPointerCapture(e.pointerId)}catch{}
+ if(touch)touches.set(e.pointerId,xy(e))
+ if(touches.size===2){if(gesture?.before)state=gesture.before;ink=[];pinchStart();render();return}
+ if(gesture)return
+ const nav=touch&&($('panOnly').checked||$('input').value==='pen'||$('input').value==='auto'&&penSeen)
+ const base={id:e.pointerId,p,pen,start:xy(e),h}
+ if(mode==='pan'||nav&&($('panOnly').checked||!h||selected!==h.i)||!inside(p)&&!h){
+ gesture={...panStart(e),pen,noSelect:mode==='pan'||$('panOnly').checked};return}
+ if(mode==='select'||nav){
+ selected=h?h.i:-1
+ if(h)gesture={...base,kind:'edit',before:copy(state)}
+ render();return}
+ if(!inside(p))return
+ gesture={...base,kind:mode}
+ if(['draw','line','arrow'].includes(mode))ink=[p]
+})
+svg.addEventListener('pointermove',e=>{
+ const g=gesture;if(!g)return
+ e.preventDefault()
+ if(touches.has(e.pointerId))touches.set(e.pointerId,xy(e))
+ if(g.kind==='pinch'&&touches.size===2){
+ let[a,b]=[...touches.values()],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],w=Math.max(60,Math.min(848,g.v[2]*g.d/Math.max(1,distance(a,b))))
+ setView([g.v[0],g.v[1],w,w*1.9]);let q=coord(...mid)
+ setView([view[0]+g.anchor[0]-q[0],view[1]+g.anchor[1]-q[1],w,w*1.9]);return}
+ if(g.id!==e.pointerId)return
+ if(distance(g.start,xy(e))>4)g.moved=true
+ if(g.kind==='pan'){
+ if(!g.moved)return
+ setView(g.v);let a=coord(...g.start),b=coord(...xy(e));setView([g.v[0]+a[0]-b[0],g.v[1]+a[1]-b[1],g.v[2],g.v[3]]);return}
+ let p=coord(...xy(e))
+ if(g.kind==='edit'){
+ if(!g.moved)return
+ let o=state.items[g.h.i],orig=g.before.items[g.h.i],delta=q=>[q[0]+p[0]-g.p[0],q[1]+p[1]-g.p[1]]
+ const next=o.type==='route'?orig.p.map((q,j)=>g.h.j===null||j===g.h.j?delta(q):q):delta(orig.p)
+ if(o.type==='route'?next.every(inside):inside(next))o.p=next
+ render();return}
+ if(g.kind==='line'||g.kind==='arrow')ink=[g.p,p]
+ if(g.kind==='draw'){let samples=e.getCoalescedEvents?.()||[]
+ for(const ev of samples.length?samples:[e]){const q=coord(...xy(ev));if(distance(q,ink[ink.length-1])>1&&ink.length<8192)ink.push(q)}}
+ schedule()
+})
+function end(e,cancel=false){
+ const was=touches.delete(e.pointerId),g=gesture
+ if(!g)return
+ if(g.kind==='pinch'){
+ if(!was)return
+ if(touches.size===1){let[id,p]=[...touches.entries()][0];gesture={kind:'pan',id,start:p,v:view.slice(),noSelect:true}}
+ else gesture=null;return}
+ if(g.id!==e.pointerId)return
+ gesture=null;let stroke=ink;ink=[]
+ if(cancel){if(g.before)state=g.before;render();return}
+ if(g.kind==='pan'){if(!g.noSelect&&!g.moved){selected=g.hit?g.hit.i:-1;render()}return}
+ if(g.kind==='edit'){if(g.moved){remember(g.before);commit()}return}
+ let p=coord(...xy(e)),d=distance(p,g.p),o
+ if(g.kind==='curve'||g.kind==='cone'){
+ if(g.moved||distance(g.start,xy(e))>8)return
+ if(g.kind==='curve'){points.push(g.p);render();return}
+ o={type:'cone',p:g.p}
+ }else if(g.kind==='arrow')o={type:'arrow',p:g.p,a:d>2?Math.atan2(p[1]-g.p[1],p[0]-g.p[0])*180/Math.PI:-90}
+ else if(d>1||g.kind==='draw'&&stroke.length>2){
+ if(distance(stroke[stroke.length-1],p)>0.1)stroke.push(p)
+ const path=g.kind==='line'?[g.p,p]:simplify(stroke,+$('strength').value*Math.min(1,view[2]/400))
+ if(path.every(inside))o={type:'route',p:path,straight:g.kind==='line'}
+ else status('用紙外に出た線は保存されません。全体表示で位置を確認してください')
+ }
+ if(o){checkpoint();selected=-1;state.items.push(o);commit()}else render()
+}
+svg.addEventListener('pointerup',e=>end(e));svg.addEventListener('pointercancel',e=>end(e,true));svg.addEventListener('lostpointercapture',e=>end(e,true));svg.addEventListener('contextmenu',e=>e.preventDefault());
+
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+ if(mode===b.dataset.mode)return
+ if(points.length&&!confirm('確定前の通過点を破棄しますか？'))return
+ mode=b.dataset.mode;points=[];selected=-1
+ document.querySelectorAll('[data-mode]').forEach(q=>{q.classList.toggle('active',q===b);q.setAttribute('aria-pressed',q===b)})
+ hint();render()
+})
+$('back').onclick=()=>{points.pop();render()}
+$('settings').onclick=()=>$('prefs').showModal()
+$('files').onclick=()=>$('menu').showModal()
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+$('input').onchange=$('panOnly').onchange=hint
+document.addEventListener('click',e=>{
+ if(gesture){e.preventDefault();e.stopPropagation();return}
+ if(e.target.closest('#menu button'))$('menu').close()
+},true)
+window.addEventListener('keydown',e=>{
+ if(gesture||e.target.closest('input,select,dialog'))return
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+ if(e.key==='Enter'&&mode==='curve')$('finish').click()
+ if(e.key==='Delete'&&selected>=0)$('del').click()
+})
+$('finish').onclick=()=>{if(mode==='curve'&&points.length>1){checkpoint();state.items.push({type:'route',p:copy(points)});points=[];commit()}};
+$('undo').onclick=()=>{if(points.length){$('back').click();return}if(past.length){future.push(copy(state));state=past.pop();selected=-1;points=[];commit()}};
+$('redo').onclick=()=>{if(future.length){past.push(copy(state));state=future.pop();selected=-1;points=[];commit()}};
+$('fit').onclick=()=>setView(home);
+$('del').onclick=()=>{if(selected>=0){checkpoint();state.items.splice(selected,1);selected=-1;commit()}};
+$('rotate').onclick=()=>{if(state.items[selected]?.type==='arrow'){checkpoint();state.items[selected].a+=45;commit()}};
+$('clear').onclick=()=>{if(confirm('新規コースを作成しますか？')){checkpoint();state=blank();setView(home);selected=-1;points=[];commit()}};
+$('width').onchange=()=>{checkpoint();state.width=+$('width').value;commit()};function download(s,type,name){let u=URL.createObjectURL(s instanceof Blob?s:new Blob([s],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}$('save').onclick=()=>points.length?status('先に曲線を確定してください'):download(JSON.stringify(state),'application/json','course.json');
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const f=$('file').files[0];if(!f)return
+ try{
+ if(f.size>maxBytes)throw Error()
+ const s=parse(await f.text())
+ if(gesture||!confirm('現在の図面を読み込んだ内容に置き換えますか？'))return
+ checkpoint();state=s;selected=-1;points=[];setView(home);commit()
+ }catch{status('読込不可。2 MB以内の対応するJSONを選んでください')}
+ finally{$('file').value=''}
+}
+function output(){
+ if(points.length){status('先に曲線を確定してください');return}
+ render(true)
+ try{
+ const s=svg.cloneNode(true);s.removeAttribute('id');s.setAttribute('viewBox','0 0 400 760');s.setAttribute('width','1200');s.setAttribute('height','2280')
+ return new XMLSerializer().serializeToString(s)
+ }finally{render()}
+}
+$('export').onclick=()=>{const s=output();if(s)download(s,'image/svg+xml','course.svg')}
+$('png').onclick=()=>{
+ const s=output();if(!s)return
+ const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})),img=new Image()
+ img.onload=()=>{URL.revokeObjectURL(u);const c=document.createElement('canvas');c.width=1200;c.height=2280
+ c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b?download(b,'image/png','course.png'):status('PNG出力失敗'))}
+ img.onerror=()=>{URL.revokeObjectURL(u);status('PNG出力失敗')};img.src=u
+}
+render();hint()
+})()
+</script></body></html>

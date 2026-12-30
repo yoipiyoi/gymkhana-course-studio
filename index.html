@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9H3ysMsabNs0a1lrx1AC1m/TJbzb47VFB9Fz2KQNJoY='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-viyjX59UQ1nrg9EHqbaztjxWDfAc9kfdcR/0o5V8djo='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light dark;--bg:#e9edf3;--ink:#192435;--sub:#516074;--panel:#ffffffef;--blue:#0061cb;--hair:#10244020;--dot:#c8cfd9}
@@ -44,22 +44,27 @@ select,.soft{background:var(--hair);padding:0 9px}
 #join button{width:auto;flex:1;justify-content:center}
 #rv{font-size:18px;width:130px;padding:9px}
 #warning{color:var(--ink)}
+aside{align-self:start;margin-top:8px;max-height:calc(100% - 16px);overscroll-behavior:contain}
+#zoomPct{text-align:center;font-size:13px;font-variant-numeric:tabular-nums;color:var(--sub)}
+#multi.active{background:#0063ce;color:white}
+@media(max-width:520px){aside{align-items:center;margin:0;max-height:none}#zoomPct{min-width:45px}}
 </style></head><body>
-<header><div class="push"><b>Course Studio</b> <small>2.3</small></div>
+<header><div class="push"><b>Course Studio</b> <small>2.4</small></div>
 <button id="undo" aria-label="取り消す" title="取り消す"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 7v2"/></svg></button><button id="redo" aria-label="やり直す" title="やり直す"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l6 6-6 6M20 10H10q-7 0-7 7v2"/></svg></button>
 <select id="input" aria-label="描画入力"><option value="auto">自動判別</option><option value="pen">ペンのみ作図</option><option value="all">指も作図</option></select>
 <button id="settings" aria-label="作図設定"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5m4 0h9M3 17h9m4 0h5M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></button><button id="files" class="primary" aria-label="保存・読込・書き出し"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H3v11h18V10h-2M12 15V2m-5 5 5-5 5 5"/></svg><span class="long">ファイル</span></button></header>
 <main><nav aria-label="作図ツール"><button data-mode="draw" aria-pressed="true" class="active"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 17 2l5 5L9 20l-7 2zM14 5l5 5M4 15l5 5"/></svg>手描き</button><button data-mode="curve" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19C12 19 10 5 22 5M2 16v6m20-20v6"/></svg>曲線</button><button data-mode="line" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4M2 18l4 4M18 2l4 4"/></svg>直線</button><button data-mode="cone" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 5 20h14zM9 10h6M3 21h18"/></svg>パイロン</button><button data-mode="arrow" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 20 5H9m11 0v11"/></svg>矢印</button><button data-mode="select" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2 21 13l-8 1 4 7-3 1-4-7-5 5Z"/></svg>編集</button><button data-mode="pan" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>移動</button></nav><div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="コース図の編集領域" viewBox="-12 -22.8 424 805.6"><rect width="400" height="760" fill="white"/><rect x="20" y="20" width="360" height="720" fill="none" stroke="#111"/><path d="M20 650H380" stroke="#111"/><g font-size="16" text-anchor="middle" fill="#111"><text x="60" y="680">START</text><text x="340" y="680">GOAL</text></g><g id="art"></g><g id="draft"></g></svg></div>
 <aside aria-label="編集操作">
 <button id="finish" class="primary" hidden>曲線確定</button><button id="back" hidden>点を戻す</button>
-<button id="plus" aria-label="拡大">＋</button><button id="fit">全体表示</button><button id="minus" aria-label="縮小">−</button>
+<button id="plus" aria-label="拡大">＋</button><span id="zoomPct">100%</span><button id="fit">全体表示</button><button id="minus" aria-label="縮小">−</button>
 <button id="rotate" hidden>45° 回転</button><button id="add" hidden>＋ 点追加</button><button id="drop" hidden>点削除</button>
-<button id="smooth" hidden>線を整える</button><button id="radius" hidden>R指定</button>
+<button id="smooth" hidden>線を整える</button><button id="multi" hidden>複数選択</button><button id="allR" hidden>全中間点</button>
+<button id="radius" hidden>R指定</button><button id="unset" hidden>R解除</button>
 <button id="del" class="danger" hidden>選択削除</button>
 </aside></main>
 <footer><span id="status" class="push" role="status">起動中…</span><span id="saved"></span></footer>
 <dialog id="join"><form method="dialog"><strong>オレンジの端点を結合しますか？</strong><div class="row"><button value="no" autofocus>別の線で残す</button><button value="yes" class="primary">結合する</button></div></form></dialog>
-<dialog id="round"><b>角の半径 R</b><p>前後の点から直線を引き、角を円弧でつなぎます。外枠の横幅は360単位です。0で解除します。</p><label>半径<input type="number" id="rv" min="0" step="any" inputmode="decimal"></label><p id="warning" role="alert"></p><div class="row"><button data-close>キャンセル</button><button id="setR" class="primary">適用</button></div></dialog><dialog id="menu"><div class="row"><b class="push">ファイル</b><button data-close>閉じる</button></div>
+<dialog id="round"><b id="rTitle">角の半径 R</b><p>前後の点から直線を引き、角を円弧でつなぎます。外枠の横幅は360単位です。0で解除します。</p><label>半径<input type="number" id="rv" min="0" step="any" inputmode="decimal"></label><p id="warning" role="alert"></p><div class="row"><button data-close>キャンセル</button><button id="setR" class="primary">適用</button></div></dialog><dialog id="menu"><div class="row"><b class="push">ファイル</b><button data-close>閉じる</button></div>
 <button id="save">編集データを保存（JSON）</button><button id="open">編集データを開く</button><input id="file" type="file" accept=".json" hidden>
 <button id="export">SVGを書き出す</button><button id="png">PNGを書き出す</button><button id="clear" class="danger">新規コース</button>
 <p>自動保存はこのブラウザの直近の図面のみです。大切な図面はJSONで保存してください。</p></dialog>
@@ -67,14 +72,17 @@ select,.soft{background:var(--hair);padding:0 9px}
 <label>線幅<input id="width" type="range" min="1" max="5" step=".5" value="2.5"></label>
 <label>手描き補正<input id="strength" type="range" min="1" max="10" value="4"></label>
 <label><input type="checkbox" id="panOnly">指の操作を移動・拡大縮小に限定</label>
-<p>自動判別では初回のペン検出後、指でタップして選択、余白をドラッグして移動できます。2本指で拡大・縮小。曲線は通過点を置いて「曲線確定」を押します。</p>
+<p>自動判別では初回のペン検出後、指でタップして選択、余白をドラッグして移動できます。2本指で拡大・縮小。曲線は通過点を置いて「曲線確定」を押します。</p><p>編集で線を選び、Shift＋クリックまたは「複数選択」で中間点を選びます。「全中間点」は両端を除く全点を選びます。Escで複数選択を終了します。</p>
+<p>矢印キーで移動、Shift併用で大きく移動。ホイール・ピンチで拡大縮小。Ctrl / ⌘ ＋ Z で取り消し、Ctrl / ⌘ ＋ Y または Shift ＋ Z でやり直し。</p>
 </dialog><script>window.addEventListener('error',e=>{document.getElementById('status').textContent='実行エラー: '+e.message});
 (()=>{'use strict';const $=id=>document.getElementById(id),svg=$('svg'),art=$('art'),draft=$('draft'),NS=svg.namespaceURI;const blank=()=>({items:[[38,650],[82,650],[318,650],[362,650]].map(p=>({type:'cone',p})),width:2.5});let state=blank(),past=[],future=[],mode='draw',selected=-1,points=[],penSeen=false,gesture=null,touches=new Map(),view=[-12,-22.8,424,805.6];const copy=x=>JSON.parse(JSON.stringify(x)),distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const home=view.slice(),key='gymkhana-v21',maxBytes=2097152
 let blocked=false,last=null,ink=[],frame=0
 const hints={draw:'手描き',curve:'通過点をタップ',line:'始点から終点へドラッグ',cone:'タップして配置',arrow:'進行方向へドラッグ',pan:'ドラッグで移動',select:'線を選んで青い点を移動'}
 function status(t){$('status').textContent=t}
-function hint(){status((adding?'点を追加する線上をタップ':route()?(pick>=0?'点 '+(pick+1)+' / '+route().p.length+(route().r?.[pick]?'　R '+route().r[pick]:''):'点を選択するか「＋ 点追加」を押してください'):hints[mode])+'　·　'+($('panOnly').checked||$('input').value==='pen'||$('input').value==='auto'&&penSeen?'指は移動'+($('panOnly').checked?'':'・選択'):'指も作図'))}
+function hint(){
+ if(multi&&route()){status('R指定　'+marks.size+'点選択中　·　中間点をタップして追加・解除');return}
+ status((adding?'点を追加する線上をタップ':route()?(pick>=0?'点 '+(pick+1)+' / '+route().p.length+(route().r?.[pick]?'　R '+route().r[pick]:''):'点を選択するか「＋ 点追加」を押してください'):hints[mode])+'　·　'+($('panOnly').checked||$('input').value==='pen'||$('input').value==='auto'&&penSeen?'指は移動'+($('panOnly').checked?'':'・選択'):'指も作図'))}
 function pt(p){return Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)}
 function valid(s){
  let count=0
@@ -122,23 +130,29 @@ function render(clean=false){art.replaceChildren();draft.replaceChildren();state
  if(o)o.p.forEach(([cx,cy],j)=>{
  const k=corner(o.p,j,o.r?.[j])
  if(k)node('path',{d:'M'+k.start+' L'+[cx,cy]+' L'+k.end,fill:'none',stroke:'#0063ce','stroke-dasharray':'3 3','pointer-events':'none'},art)
- node('circle',{cx,cy,r:(j===pick?7:5)/scale(),fill:j===pick?'#0063ce':'white',stroke:'#0063ce','stroke-width':1.6/scale(),'data-i':selected,'data-j':j},art)
+ node('circle',{cx,cy,r:(chosen(j)?7:5)/scale(),fill:chosen(j)?'#0063ce':'white',stroke:'#0063ce','stroke-width':1.6/scale(),'data-i':selected,'data-j':j},art)
  })
  preview();sync()}
 }
 function sync(){
  const o=route()
- if(!o){pick=-1;adding=false}if(mode==='select')hint()
+ if(!o){pick=-1;adding=false;resetMarks()}if(mode==='select')hint()
  $('add').hidden=!o;$('add').classList.toggle('active',adding)
  $('drop').hidden=!o||pick<0||o.p.length<=2
  $('smooth').hidden=!o||o.p.length<3
- $('radius').hidden=!o||pick<=0||pick>=o.p.length-1
+ const ix=indices()
+ $('multi').hidden=!o||o.p.length<3;$('multi').classList.toggle('active',multi)
+ $('multi').setAttribute('aria-pressed',multi);$('multi').textContent=multi?'選択終了':'複数選択'
+ $('allR').hidden=!o||o.p.length<3
+ $('radius').hidden=!ix.length;$('radius').textContent=multi?'R指定 ('+ix.length+')':'R指定'
+ $('unset').hidden=!ix.some(i=>o.r?.[i])
+ if(multi){$('add').hidden=true;$('smooth').hidden=true;$('drop').hidden=true}
  $('del').textContent=o?'線を削除':'選択削除'
 
  $('undo').disabled=!past.length&&!points.length;
-$('redo').disabled=!future.length||!!points.length
+$('redo').disabled=!draftRedo.length&&(!future.length||!!points.length)
  $('width').value=state.width;
-$('del').hidden=selected<0;
+$('del').hidden=selected<0||multi;
 $('rotate').hidden=state.items[selected]?.type!=='arrow'
  $('finish').hidden=$('back').hidden=mode!=='curve';
 $('finish').disabled=points.length<2;
@@ -153,12 +167,31 @@ function preview(){
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;preview()})}
 function coord(x,y){let p=svg.createSVGPoint();p.x=x;p.y=y;let m=svg.getScreenCTM();if(!m)return [0,0];p=p.matrixTransform(m.inverse());return[p.x,p.y]}
-function setView(v){view=v;svg.setAttribute('viewBox',v.join(' '))}
+function setView(v){$('zoomPct').textContent=Math.round(home[2]/v[2]*100)+'%';view=v;svg.setAttribute('viewBox',v.join(' '))}
 function hit(e){let n=e.target.closest('[data-i]');return n?{i:+n.dataset.i,j:e.target.hasAttribute('data-j')?+e.target.dataset.j:null}:null}
 function panStart(e){return {kind:'pan',id:e.pointerId,start:[e.clientX,e.clientY],v:view.slice(),hit:hit(e)}}
 function pinchStart(){let [a,b]=[...touches.values()];let mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];gesture={kind:'pinch',d:Math.max(1,distance(a,b)),anchor:coord(...mid),v:view.slice()}}
 
-let pick=-1,adding=false
+let pick=-1,adding=false,multi=false,marks=new Set(),draftRedo=[]
+function resetMarks(){multi=false;marks.clear()}
+function chosen(j){return multi?marks.has(j):pick===j}
+function indices(){
+ const o=route()
+ return o?(multi?[...marks]:[pick]).filter(i=>i>0&&i<o.p.length-1):[]
+}
+function beginMulti(){
+ if(!multi){marks=new Set(indices());multi=true;adding=false}
+}
+function togglePoint(j){
+ beginMulti()
+ if(j>0&&j<route().p.length-1){
+ if(marks.has(j))marks.delete(j);else marks.add(j)
+ }
+ pick=-1;render()
+}
+$('multi').onclick=()=>{if(multi){resetMarks();pick=-1}else{beginMulti();pick=-1}render()}
+$('allR').onclick=()=>{beginMulti();pick=-1;marks=new Set(route().p.map((_,i)=>i).slice(1,-1));render()}
+
 const route=()=>state.items[selected]?.type==='route'?state.items[selected]:null
 const radii=o=>o.r||o.p.map(()=>0)
 const shift=(p,v,t)=>[p[0]+v[0]*t,p[1]+v[1]*t]
@@ -230,16 +263,24 @@ $('smooth').onclick=()=>{
  o.straight=false;apply(o,pick)
 }
 $('radius').onclick=()=>{
- const o=route();if(!o||pick<=0||pick>=o.p.length-1)return
- $('rv').value=o.r?.[pick]||10;$('warning').textContent='';$('round').showModal();$('rv').select()
+ const o=route(),ix=indices();if(!ix.length)return
+ $('rTitle').textContent='角の半径 R　'+ix.length+'点'
+ $('rv').value=o.r?.[ix[0]]||10;$('warning').textContent='';$('round').showModal();$('rv').select()
 }
-$('setR').onclick=()=>{
- const r=$('rv').valueAsNumber,o=copy(route())
- if(!o||!Number.isFinite(r)||r<0){$('warning').textContent='0以上の値を指定してください';return}
- o.r=radii(o);o.r[pick]=r
- if(!fits(o)){$('warning').textContent='この角には収まりません。Rを小さくするか、前後の点を調整してください。';return}
- $('round').close();apply(o,pick)
+function setRadius(r){
+ const ix=indices(),o=copy(route());if(!ix.length)return
+ if(!Number.isFinite(r)||r<0){$('warning').textContent='0以上の値を指定してください';return}
+ o.r=radii(o)
+ for(const i of ix)o.r[i]=r
+ if(!fits(o)){
+ $('warning').textContent='一部の角に収まりません。直線上の点を外すか、隣の角との間隔に合わせてRを小さくしてください。変更は未適用です。';return
+ }
+ if($('round').open)$('round').close()
+ apply(o,pick)
 }
+$('setR').onclick=()=>setRadius($('rv').valueAsNumber)
+$('unset').onclick=()=>setRadius(0)
+$('rv').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('setR').click()}}
 function offer(i,ends=[0,-1]){
  const a=state.items[i]
  if(a?.type!=='route'||!ends.length)return
@@ -270,10 +311,35 @@ function offer(i,ends=[0,-1]){
  dlg.returnValue='no';dlg.showModal()
 }
 
+let safariPinch=null
+function zoomAt(f,x,y){
+ const w=Math.min(848,Math.max(60,view[2]*f)),ratio=w/view[2]
+ if(!Number.isFinite(w)||!Number.isFinite(x)||!Number.isFinite(y)||ratio===1)return
+ const [a,b]=coord(x,y)
+ setView([a+(view[0]-a)*ratio,b+(view[1]-b)*ratio,w,1.9*w])
+ if(route())render()
+}
+svg.addEventListener('wheel',e=>{
+ if(document.querySelector('dialog[open]'))return
+ e.preventDefault()
+ if(gesture||safariPinch)return
+ const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?500:1)
+ zoomAt(Math.exp(Math.max(-.5,Math.min(.5,dy*(e.ctrlKey ? .01 : .0018)))),e.clientX,e.clientY)
+},{passive:false})
+svg.addEventListener('gesturestart',e=>{
+ e.preventDefault()
+ if(!gesture&&!touches.size)safariPinch={x:e.clientX,y:e.clientY,s:1}
+},{passive:false})
+svg.addEventListener('gesturechange',e=>{
+ e.preventDefault()
+ if(!safariPinch||gesture||!Number.isFinite(e.scale)||e.scale<=0)return
+ zoomAt(safariPinch.s/e.scale,safariPinch.x,safariPinch.y);safariPinch.s=e.scale
+},{passive:false})
+svg.addEventListener('gestureend',e=>{e.preventDefault();safariPinch=null},{passive:false})
 function zoom(f){const w=Math.min(848,Math.max(60,view[2]*f));setView([view[0]+(view[2]-w)/2,view[1]+(view[3]-1.9*w)/2,w,1.9*w]);render()}
 $('plus').onclick=()=>zoom(.8);
 $('minus').onclick=()=>zoom(1.25)
-function abort(){
+function abort(){safariPinch=null;
  if(gesture?.before)state=gesture.before
  gesture=null;ink=[];touches.clear();render()
 }
@@ -281,6 +347,7 @@ window.addEventListener('blur',abort)
 const xy=e=>[e.clientX,e.clientY],inside=([x,y])=>x>=0&&x<=400&&y>=0&&y<=760
 svg.addEventListener('pointerdown',e=>{
  if(e.button>0)return
+ if(document.activeElement?.tagName==='SELECT')document.activeElement.blur()
  e.preventDefault()
  const p=coord(...xy(e)),pen=e.pointerType==='pen',touch=e.pointerType==='touch',h=hit(e)
  if(pen){penSeen=true;if(gesture&&!gesture.pen)abort();hint()}
@@ -291,11 +358,14 @@ svg.addEventListener('pointerdown',e=>{
  if(gesture)return
  const nav=touch&&($('panOnly').checked||$('input').value==='pen'||$('input').value==='auto'&&penSeen)
  const base={id:e.pointerId,p,pen,start:xy(e),h}
+ if((multi||e.shiftKey)&&route()&&h?.i===selected&&h.j!=null&&!(touch&&$('panOnly').checked)){
+ gesture={...base,kind:'mark'};return
+ }
  if(adding&&route()&&inside(p)&&!(touch&&$('panOnly').checked)){gesture={...base,kind:'insert'};return}
  if(mode==='pan'||nav&&($('panOnly').checked||!h||selected!==h.i)||!inside(p)&&!h){
  gesture={...panStart(e),pen,noSelect:mode==='pan'||$('panOnly').checked};return}
  if(mode==='select'||nav){
- selected=h?h.i:-1;pick=h?.j??-1;hint()
+ resetMarks();selected=h?h.i:-1;pick=h?.j??-1;hint()
  if(h)gesture={...base,kind:'edit',before:copy(state)}
  render();return}
  if(!inside(p))return
@@ -332,12 +402,14 @@ function end(e,cancel=false){
  if(!g)return
  if(g.kind==='pinch'){
  if(!was)return
+ if(route())render()
  if(touches.size===1){let[id,p]=[...touches.entries()][0];gesture={kind:'pan',id,start:p,v:view.slice(),noSelect:true}}
  else gesture=null;return}
  if(g.id!==e.pointerId)return
  gesture=null;let stroke=ink;ink=[]
  if(cancel){if(g.before)state=g.before;render();return}
- if(g.kind==='pan'){if(!g.noSelect&&!g.moved){selected=g.hit?g.hit.i:-1;pick=g.hit?.j??-1;hint();render()}return}
+ if(g.kind==='pan'){if(!g.noSelect&&!g.moved){resetMarks();selected=g.hit?g.hit.i:-1;pick=g.hit?.j??-1;hint();render()}return}
+ if(g.kind==='mark'){if(!g.moved)togglePoint(g.h.j);return}
  if(g.kind==='insert'){if(!g.moved)insert(g.p);return}
  if(g.kind==='edit'){
  if(g.moved){
@@ -349,7 +421,7 @@ function end(e,cancel=false){
  let p=coord(...xy(e)),d=distance(p,g.p),o
  if(g.kind==='curve'||g.kind==='cone'){
  if(g.moved||distance(g.start,xy(e))>8)return
- if(g.kind==='curve'){points.push(g.p);render();return}
+ if(g.kind==='curve'){draftRedo=[];points.push(g.p);render();return}
  o={type:'cone',p:g.p}
  }else if(g.kind==='arrow')o={type:'arrow',p:g.p,a:d>2?Math.atan2(p[1]-g.p[1],p[0]-g.p[0])*180/Math.PI:-90}
  else if(d>1||g.kind==='draw'&&stroke.length>2){
@@ -363,13 +435,13 @@ function end(e,cancel=false){
 svg.addEventListener('pointerup',e=>end(e));svg.addEventListener('pointercancel',e=>end(e,true));svg.addEventListener('lostpointercapture',e=>end(e,true));svg.addEventListener('contextmenu',e=>e.preventDefault());
 
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
- if(mode===b.dataset.mode&&!adding)return
+ if(mode===b.dataset.mode&&!adding&&!multi)return
  if(points.length&&!confirm('確定前の通過点を破棄しますか？'))return
- mode=b.dataset.mode;points=[];selected=-1;adding=false;pick=-1
+ resetMarks();draftRedo=[];mode=b.dataset.mode;points=[];selected=-1;adding=false;pick=-1
  document.querySelectorAll('[data-mode]').forEach(q=>{q.classList.toggle('active',q===b);q.setAttribute('aria-pressed',q===b)})
  hint();render()
 })
-$('back').onclick=()=>{points.pop();render()}
+$('back').onclick=()=>{if(points.length)draftRedo.push(points.pop());render()}
 $('settings').onclick=()=>$('prefs').showModal()
 $('files').onclick=()=>$('menu').showModal()
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close())
@@ -380,17 +452,27 @@ document.addEventListener('click',e=>{
 },true)
 window.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||gesture||e.target.closest('input,select,dialog'))return
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+ const key=e.key.toLowerCase()
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&(key==='z'||key==='y')){
+ e.preventDefault();$(key==='y'||e.shiftKey?'redo':'undo').click();return
+ }
+ if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(key==='escape'){resetMarks();adding=false;pick=-1;render();return}
+ const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+ if(direction){
+ e.preventDefault();const step=(e.shiftKey?150:45)/scale()
+ setView([view[0]+direction[0]*step,view[1]+direction[1]*step,view[2],view[3]]);return
+ }
  if(e.key==='Enter'&&mode==='curve')$('finish').click()
- if(e.key==='Delete'&&selected>=0)$(pick<0?'del':'drop').click()
+ if(e.key==='Delete'&&!multi&&selected>=0)$(pick<0?'del':'drop').click()
 })
-$('finish').onclick=()=>{if(mode==='curve'&&points.length>1){checkpoint();state.items.push({type:'route',p:copy(points)});const added=state.items.at(-1);points=[];selected=-1;commit();if(state.items.at(-1)===added)offer(state.items.length-1)}};
-$('undo').onclick=()=>{if(points.length){$('back').click();return}if(past.length){future.push(copy(state));state=past.pop();selected=-1;points=[];commit()}};
-$('redo').onclick=()=>{if(future.length){past.push(copy(state));state=future.pop();selected=-1;points=[];commit()}};
+$('finish').onclick=()=>{if(mode==='curve'&&points.length>1){checkpoint();state.items.push({type:'route',p:copy(points)});const added=state.items.at(-1);draftRedo=[];points=[];selected=-1;commit();if(state.items.at(-1)===added)offer(state.items.length-1)}};
+$('undo').onclick=()=>{if(points.length){$('back').click();return}if(past.length){draftRedo=[];future.push(copy(state));state=past.pop();selected=-1;points=[];commit()}};
+$('redo').onclick=()=>{if(draftRedo.length){points.push(draftRedo.pop());render();return}if(future.length){past.push(copy(state));state=future.pop();selected=-1;points=[];commit()}};
 $('fit').onclick=()=>{setView(home);render()};
 $('del').onclick=()=>{if(selected>=0){checkpoint();state.items.splice(selected,1);selected=-1;commit()}};
 $('rotate').onclick=()=>{if(state.items[selected]?.type==='arrow'){checkpoint();state.items[selected].a+=45;commit()}};
-$('clear').onclick=()=>{if(confirm('新規コースを作成しますか？')){checkpoint();state=blank();setView(home);selected=-1;points=[];commit()}};
+$('clear').onclick=()=>{if(confirm('新規コースを作成しますか？')){draftRedo=[];checkpoint();state=blank();setView(home);selected=-1;points=[];commit()}};
 $('width').onchange=()=>{checkpoint();state.width=+$('width').value;commit()};function download(s,type,name){let u=URL.createObjectURL(s instanceof Blob?s:new Blob([s],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}$('save').onclick=()=>points.length?status('先に曲線を確定してください'):download(JSON.stringify(state),'application/json','course.json');
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{
@@ -399,7 +481,7 @@ $('file').onchange=async()=>{
  if(f.size>maxBytes)throw Error()
  const s=parse(await f.text())
  if(gesture||!confirm('現在の図面を読み込んだ内容に置き換えますか？'))return
- checkpoint();state=s;selected=-1;points=[];setView(home);commit()
+ draftRedo=[];checkpoint();state=s;selected=-1;points=[];setView(home);commit()
  }catch{status('読込不可。2 MB以内の対応するJSONを選んでください')}
  finally{$('file').value=''}
 }

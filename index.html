@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-viyjX59UQ1nrg9EHqbaztjxWDfAc9kfdcR/0o5V8djo='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c0wSjKFFoup+MzaEAVgzEbwrYpTanEcE1ALN0qiVrRw='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light dark;--bg:#e9edf3;--ink:#192435;--sub:#516074;--panel:#ffffffef;--blue:#0061cb;--hair:#10244020;--dot:#c8cfd9}
@@ -60,7 +60,7 @@ aside{align-self:start;margin-top:8px;max-height:calc(100% - 16px);overscroll-be
 <button id="rotate" hidden>45° 回転</button><button id="add" hidden>＋ 点追加</button><button id="drop" hidden>点削除</button>
 <button id="smooth" hidden>線を整える</button><button id="multi" hidden>複数選択</button><button id="allR" hidden>全中間点</button>
 <button id="radius" hidden>R指定</button><button id="unset" hidden>R解除</button>
-<button id="del" class="danger" hidden>選択削除</button>
+<button id="reverse" hidden>方向反転</button><button id="del" class="danger" hidden>選択削除</button>
 </aside></main>
 <footer><span id="status" class="push" role="status">起動中…</span><span id="saved"></span></footer>
 <dialog id="join"><form method="dialog"><strong>オレンジの端点を結合しますか？</strong><div class="row"><button value="no" autofocus>別の線で残す</button><button value="yes" class="primary">結合する</button></div></form></dialog>
@@ -124,7 +124,109 @@ function simplify(p,t){
  }
  return out
 }
-function render(clean=false){art.replaceChildren();draft.replaceChildren();state.items.forEach((o,i)=>{let g=node('g',{'data-i':i},art),col=!clean&&selected===i?'#2467b1':'#111';if(o.type==='route'){let d=pathFor(o);if(!clean)node('path',{d,fill:'none',stroke:'transparent','stroke-width':18},g);node('path',{d,fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g);}else if(o.type==='cone'){let[x,y]=o.p;if(!clean)node('circle',{cx:x,cy:y,r:14,fill:'transparent'},g);node('path',{d:'M'+x+' '+(y-12)+' L'+(x-6)+' '+(y+6)+' H'+(x+6)+' Z',fill:'white',stroke:selected===i&&!clean?col:'#e23d37','stroke-width':1.6},g)}else{if(!clean)node('circle',{cx:o.p[0],cy:o.p[1],r:14,fill:'transparent'},g);node('path',{d:'M-7 -7 L2 0 L-7 7',transform:'translate('+o.p.join(' ')+') rotate('+o.a+')',fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g)}});
+// Distances are measured along the same SVG commands used for print.
+let lastScene, lastPlan
+function planRoutes(){
+ const key=JSON.stringify(state)
+ if(key===lastScene)return lastPlan
+ const plan=new Map(), grid=new Map(), occupied=[],w=state.width
+ const el=document.createElementNS(NS,'path')
+ if(!el.getTotalLength)return plan
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
+ let budget=80000,checks=1500000
+ const cell=p=>Math.floor(p[0]/24)+','+Math.floor(p[1]/24)
+ function nearby(p){
+   let out=[]
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+     const list=grid.get(cell([p[0]+24*i,p[1]+24*j]))
+     if(list)out.push(list)
+   }
+   return out
+ }
+ for(const o of state.items)if(o.type!=='route')occupied.push(o.p)
+ for(const [i,o] of state.items.entries()){
+   if(o.type!=='route')continue
+   const parts=[],edges=[],cuts=[],arrows=[]
+   pathFor(o,parts,true)
+   let s=0,a=o.p[0]
+   for(const d of parts){
+     el.setAttribute('d',d)
+     const len=el.getTotalLength(),n=Math.ceil(len/3)
+     if((budget-=n)<0)return null
+     for(let j=1;j<=n;j++){
+       const q=el.getPointAtLength(len*j/n),b=[q.x,q.y],v=sub(b,a),l=len/n
+       if(distance(a,b)>1e-6){
+         const edge={i,a,v,s,l}
+         edges.push(edge)
+         for(const list of nearby(a))for(const f of list){
+           if(--checks<0)return null
+           if(i===f.i&&s-f.s<6)continue
+           const u=sub(f.a,a),det=cross(v,f.v)
+           if(Math.abs(det)<1e-8){
+             if(Math.abs(cross(u,v))>1e-5)continue
+             const k=Math.abs(v[0])>Math.abs(v[1])?0:1
+             const x=u[k]/v[k],y=(u[k]+f.v[k])/v[k]
+             const lo=Math.max(0,Math.min(x,y)),hi=Math.min(1,Math.max(x,y))
+             if(hi-lo>1e-5)cuts.push([s+l*lo-w,s+l*hi+w])
+             continue
+           }
+           const t=cross(u,f.v)/det,h=cross(u,v)/det
+           if(t< -1e-6||t>1.000001||h< -1e-6||h>1.000001)continue
+           const at=s+l*t,prior=f.s+h*f.l
+           if(i===f.i&&at-prior<8)continue
+           const gap=Math.min(18,(w+4)/Math.max(.01,Math.abs(det)/(l*f.l)))
+           cuts.push([at-gap,at+gap])
+         }
+         const id=cell(a)
+         if(!grid.has(id))grid.set(id,[])
+         grid.get(id).push(edge)
+       }
+       a=b;s+=l
+     }
+   }
+   const gaps=[]
+   for(const [x,y] of cuts.sort((a,b)=>a[0]-b[0])){
+     const old=gaps.at(-1)
+     if(old&&x<=old[1]+w)old[1]=Math.max(old[1],Math.min(s,y))
+     else gaps.push([Math.max(0,x),Math.min(s,y)])
+   }
+   let prev=0,dash=[]
+   for(const [x,y] of gaps){dash.push(x-prev,y-x);prev=y}
+   if(gaps.length)dash.push(s-prev,1000000)
+   plan.set(i,{edges,s,gaps,arrows,dash:dash.join(' ')})
+ }
+ // Place arrowheads after indexing all lines, including those drawn later.
+ for(const [i,{edges,s,gaps,arrows}] of plan){
+   const count=Math.max(1,Math.round(s/88))
+   if(s<34||!edges.length)continue
+   let j=0
+   for(let n=0;n<count;n++){
+     const center=(n+.5)*s/count
+     for(const delta of [0,7,-7,14,-14,21,-21,28,-28]){
+       const t=center+delta
+       if(t<14||s-t<14||gaps.some(([x,y])=>x-14<t&&t<y+14))continue
+       while(j>0&&edges[j].s>t)j--
+       while(j+1<edges.length&&edges[j+1].s<=t)j++
+       const e=edges[j],p=shift(e.a,e.v,(t-e.s)/e.l),[x,y]=p
+       if(x<33||x>367||y<33||y>727||Math.abs(y-650)<12||Math.abs(y-675)<20&&(Math.abs(x-60)<44||Math.abs(x-340)<44))continue
+       if(occupied.some(q=>distance(p,q)<26))continue
+       if(nearby(p).some(list=>list.some(f=>distance(p,f.a)<14&&(i!==f.i||Math.abs(f.s-t)>17||Math.abs(cross(e.v,f.v))>.55*e.l*f.l))))continue
+       arrows.push({p,angle:Math.atan2(e.v[1],e.v[0])*180/Math.PI})
+       occupied.push(p);break
+     }
+   }
+ }
+ lastScene=key;lastPlan=plan;return plan
+}
+function paintRoute(g,d,col,info){
+ const style={fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'}
+ if(info?.dash)style['stroke-dasharray']=info.dash
+ node('path',{d,...style},g)
+ delete style['stroke-dasharray']
+ for(const {p,angle} of info?.arrows||[])node('path',{...style,d:'M-5 -6 L3 0 L-5 6',transform:'translate('+p.join(' ')+') rotate('+angle+')','pointer-events':'none'},g)
+}
+
+function render(clean=false){const plan=planRoutes();art.replaceChildren();draft.replaceChildren();state.items.forEach((o,i)=>{let g=node('g',{'data-i':i},art),col=!clean&&selected===i?'#2467b1':'#111';if(o.type==='route'){let d=pathFor(o);if(!clean)node('path',{d,fill:'none',stroke:'transparent','stroke-width':18},g);paintRoute(g,d,col,plan?.get(i));}else if(o.type==='cone'){let[x,y]=o.p;if(!clean)node('circle',{cx:x,cy:y,r:14,fill:'transparent'},g);node('path',{d:'M'+x+' '+(y-12)+' L'+(x-6)+' '+(y+6)+' H'+(x+6)+' Z',fill:'white',stroke:selected===i&&!clean?col:'#e23d37','stroke-width':1.6},g)}else{if(!clean)node('circle',{cx:o.p[0],cy:o.p[1],r:14,fill:'transparent'},g);node('path',{d:'M-7 -7 L2 0 L-7 7',transform:'translate('+o.p.join(' ')+') rotate('+o.a+')',fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g)}});
  if(!clean){
  const o=route()
  if(o)o.p.forEach(([cx,cy],j)=>{
@@ -132,12 +234,12 @@ function render(clean=false){art.replaceChildren();draft.replaceChildren();state
  if(k)node('path',{d:'M'+k.start+' L'+[cx,cy]+' L'+k.end,fill:'none',stroke:'#0063ce','stroke-dasharray':'3 3','pointer-events':'none'},art)
  node('circle',{cx,cy,r:(chosen(j)?7:5)/scale(),fill:chosen(j)?'#0063ce':'white',stroke:'#0063ce','stroke-width':1.6/scale(),'data-i':selected,'data-j':j},art)
  })
- preview();sync()}
+ preview();sync();if(!plan)status("図面が複雑なため自動矢印と交差処理を省略しました")}
 }
 function sync(){
  const o=route()
  if(!o){pick=-1;adding=false;resetMarks()}if(mode==='select')hint()
- $('add').hidden=!o;$('add').classList.toggle('active',adding)
+ $('reverse').hidden=!o||multi;$('add').hidden=!o;$('add').classList.toggle('active',adding)
  $('drop').hidden=!o||pick<0||o.p.length<=2
  $('smooth').hidden=!o||o.p.length<3
  const ix=indices()
@@ -217,14 +319,14 @@ function fits(o){
  }
  return true
 }
-function pathFor(o,parts){
+function pathFor(o,parts,includeArc=false){
  const p=o.p,k=p.map((_,i)=>corner(p,i,o.r?.[i]))
  let d='M'+p[0].join(' ')
  for(let i=1;i<p.length;i++){
  const a=p[Math.max(0,i-2)],b=p[i-1],c=p[i],e=p[Math.min(p.length-1,i+1)]
  const start=k[i-1]?.end||b,end=k[i]?.start||c
  const seg=o.straight||k[i-1]||k[i]?' L'+end.join(' '):' C'+[b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6,...c].join(' ')
- if(parts)parts.push('M'+start.join(' ')+seg)
+ if(parts)parts.push('M'+start.join(' ')+seg+(includeArc&&k[i]?k[i].arc:''))
  d+=seg+(k[i]?.arc||'')
  }
  return d
@@ -304,9 +406,11 @@ function offer(i,ends=[0,-1]){
  dlg.onclose=()=>{
  const rest=ends.filter(t=>t!==x)
  if(dlg.returnValue!=='yes'){render();offer(i,rest);return}
- checkpoint();state.items[i]=merged;state.items.splice(j,1)
- selected=mode==='select'?i-Number(j<i):-1;pick=-1;adding=false;commit();status('結合しました。取り消すと別々の線に戻ります')
- if(rest.length)offer(i-Number(j<i),[0])
+ const flip=i<j?x===0:y!==0
+ if(flip){merged.p.reverse();merged.r.reverse()}
+ checkpoint();state.items[Math.min(i,j)]=merged;state.items.splice(Math.max(i,j),1)
+ selected=mode==='select'?Math.min(i,j):-1;pick=-1;adding=false;commit();status('結合しました。取り消すと別々の線に戻ります')
+ if(rest.length)offer(Math.min(i,j),[flip?-1:0])
  }
  dlg.returnValue='no';dlg.showModal()
 }
@@ -471,6 +575,8 @@ $('undo').onclick=()=>{if(points.length){$('back').click();return}if(past.length
 $('redo').onclick=()=>{if(draftRedo.length){points.push(draftRedo.pop());render();return}if(future.length){past.push(copy(state));state=future.pop();selected=-1;points=[];commit()}};
 $('fit').onclick=()=>{setView(home);render()};
 $('del').onclick=()=>{if(selected>=0){checkpoint();state.items.splice(selected,1);selected=-1;commit()}};
+$('reverse').onclick=()=>{const o=route();if(!o)return
+ const next=copy(o);next.p.reverse();next.r?.reverse();apply(next)}
 $('rotate').onclick=()=>{if(state.items[selected]?.type==='arrow'){checkpoint();state.items[selected].a+=45;commit()}};
 $('clear').onclick=()=>{if(confirm('新規コースを作成しますか？')){draftRedo=[];checkpoint();state=blank();setView(home);selected=-1;points=[];commit()}};
 $('width').onchange=()=>{checkpoint();state.width=+$('width').value;commit()};function download(s,type,name){let u=URL.createObjectURL(s instanceof Blob?s:new Blob([s],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}$('save').onclick=()=>points.length?status('先に曲線を確定してください'):download(JSON.stringify(state),'application/json','course.json');

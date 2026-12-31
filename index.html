@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xBe6jN5Ew/dQ1CyAALtxYagqT0QlCqALqHSpa3ygETw='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BX+xn5lfvtQFllt0Swun16e+iIxayJvVpJ9e80qAusY='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light dark;--bg:#e9edf3;--ink:#192435;--sub:#516074;--panel:#ffffffef;--blue:#0061cb;--hair:#10244020;--dot:#c8cfd9}
@@ -48,12 +48,20 @@ aside{align-self:start;margin-top:8px;max-height:calc(100% - 16px);overscroll-be
 #zoomPct{text-align:center;font-size:13px;font-variant-numeric:tabular-nums;color:var(--sub)}
 #multi.active{background:#0063ce;color:white}
 @media(max-width:520px){aside{align-items:center;margin:0;max-height:none}#zoomPct{min-width:45px}}
+#venueDialog input,#venueDialog select{display:block;width:100%;min-height:44px;border:1px solid var(--hair);border-radius:12px;padding:8px;font:inherit;color:inherit;background:var(--hair);margin:6px 0}
+#venueDialog h3{margin:16px 0 6px;font-size:15px}
+#venueDialog p{font-size:13px;line-height:1.55}
+#venueDialog .primary{justify-content:center}
+#venues,#venueNote{overflow-wrap:anywhere}
+#venueDialog .row{flex-wrap:wrap}
+#venueQuick{display:inline-block;max-width:19vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;vertical-align:middle;color:var(--blue)}
+@media(max-width:760px){#venueQuick{display:none}}
 </style></head><body>
-<header><div class="push"><b>Course Studio</b> <small>2.6.1</small></div>
+<header><div class="push"><b>Course Studio</b> <small>2.7</small><button id="venueQuick" aria-label="会場ベースを開く">標準</button></div>
 <button id="undo" aria-label="取り消す" title="取り消す"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 7v2"/></svg></button><button id="redo" aria-label="やり直す" title="やり直す"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l6 6-6 6M20 10H10q-7 0-7 7v2"/></svg></button>
 <select id="input" aria-label="描画入力"><option value="auto">自動判別</option><option value="pen">ペンのみ作図</option><option value="all">指も作図</option></select>
 <button id="settings" aria-label="作図設定"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5m4 0h9M3 17h9m4 0h5M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></button><button id="files" class="primary" aria-label="保存・読込・書き出し"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H3v11h18V10h-2M12 15V2m-5 5 5-5 5 5"/></svg><span class="long">ファイル</span></button></header>
-<main><nav aria-label="作図ツール"><button data-mode="draw" aria-pressed="true" class="active"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 17 2l5 5L9 20l-7 2zM14 5l5 5M4 15l5 5"/></svg>手描き</button><button data-mode="curve" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19C12 19 10 5 22 5M2 16v6m20-20v6"/></svg>曲線</button><button data-mode="line" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4M2 18l4 4M18 2l4 4"/></svg>直線</button><button data-mode="cone" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 5 20h14zM9 10h6M3 21h18"/></svg>パイロン</button><button data-mode="arrow" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 20 5H9m11 0v11"/></svg>矢印</button><button data-mode="select" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2 21 13l-8 1 4 7-3 1-4-7-5 5Z"/></svg>編集</button><button data-mode="pan" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>移動</button></nav><div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="コース図の編集領域" viewBox="-12 -22.8 424 805.6"><rect width="400" height="760" fill="white"/><rect x="20" y="20" width="360" height="720" fill="none" stroke="#111"/><path d="M20 650H380" stroke="#111"/><g font-size="16" text-anchor="middle" fill="#111"><text id="startLabel" x="60" y="680">START</text><text id="goalLabel" x="340" y="680">GOAL</text></g><g id="art"></g><g id="draft"></g></svg></div>
+<main><nav aria-label="作図ツール"><button data-mode="draw" aria-pressed="true" class="active"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 17 2l5 5L9 20l-7 2zM14 5l5 5M4 15l5 5"/></svg>手描き</button><button data-mode="curve" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19C12 19 10 5 22 5M2 16v6m20-20v6"/></svg>曲線</button><button data-mode="line" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4M2 18l4 4M18 2l4 4"/></svg>直線</button><button data-mode="cone" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 5 20h14zM9 10h6M3 21h18"/></svg>パイロン</button><button data-mode="arrow" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 20 5H9m11 0v11"/></svg>矢印</button><button data-mode="select" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2 21 13l-8 1 4 7-3 1-4-7-5 5Z"/></svg>編集</button><button data-mode="pan" aria-pressed="false" class=""><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>移動</button></nav><div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="コース図の編集領域" viewBox="-12 -22.8 424 805.6"><rect width="400" height="760" fill="white"/><g id="standardFrame"><rect x="20" y="20" width="360" height="720" fill="none" stroke="#111"/><path d="M20 650H380" stroke="#111"/><g font-size="16" text-anchor="middle" fill="#111"><text id="startLabel" x="60" y="680">START</text><text id="goalLabel" x="340" y="680">GOAL</text></g></g><g id="art"></g><g id="draft"></g></svg></div>
 <aside aria-label="編集操作">
 <button id="finish" class="primary" hidden>曲線確定</button><button id="back" hidden>点を戻す</button>
 <button id="plus" aria-label="拡大">＋</button><span id="zoomPct">100%</span><button id="fit">全体表示</button><button id="minus" aria-label="縮小">−</button>
@@ -65,9 +73,21 @@ aside{align-self:start;margin-top:8px;max-height:calc(100% - 16px);overscroll-be
 <footer><span id="status" class="push" role="status">起動中…</span><span id="saved"></span></footer>
 <dialog id="join"><form method="dialog"><strong>オレンジの端点を結合しますか？</strong><div class="row"><button value="no" autofocus>別の線で残す</button><button value="yes" class="primary">結合する</button></div></form></dialog>
 <dialog id="round"><b id="rTitle">角の半径 R</b><p>前後の点から直線を引き、角を円弧でつなぎます。外枠の横幅は360単位です。0で解除します。</p><label>半径<input type="number" id="rv" min="0" step="any" inputmode="decimal"></label><p id="warning" role="alert"></p><div class="row"><button data-close>キャンセル</button><button id="setR" class="primary">適用</button></div></dialog><dialog id="menu"><div class="row"><b class="push">ファイル</b><button data-close>閉じる</button></div>
-<button id="save">編集データを保存（JSON）</button><button id="open">編集データを開く</button><input id="file" type="file" accept=".json" hidden>
+<button id="venues">会場ベース</button><button id="save">編集データを保存（JSON）</button><button id="open">編集データを開く</button><input id="file" type="file" accept=".json" hidden>
 <button id="export">SVGを書き出す</button><button id="png">PNGを書き出す</button><button id="clear" class="danger">新規コース</button>
-<p>自動保存はこのブラウザの直近の図面のみです。大切な図面はJSONで保存してください。</p></dialog>
+<p>このブラウザに会場ごとに作業中の図面を1件保存します。大切な図面はJSONで保存してください。</p></dialog>
+<dialog id="venueDialog" aria-label="会場ベース">
+<div class="row"><b class="push">会場ベース</b><button data-close>閉じる</button></div>
+<p>会場を切り替えると前回の作業を再開できます。取り消し履歴は切り替え時にリセットされます。</p>
+<select id="venueList" aria-label="会場一覧"></select>
+<div class="row"><button id="switchVenue" class="primary">切り替え</button><button id="renameVenue">名前変更</button><button class="danger" id="removeVenue">削除</button></div>
+<button id="updateBase" class="soft">使用中のベースを更新</button>
+<p id="venueNote" role="status"></p>
+<h3>会場を追加</h3>
+<input id="venueName" aria-label="会場名" maxlength="40" placeholder="会場名">
+<select id="venueSource" aria-label="ベースの作成方法"><option value="plain">白紙から作成</option><option value="copy">現在の図面を複製</option></select>
+<button id="createVenue" class="primary">作成して開く</button>
+<p>配置を決めたら「使用中のベースを更新」で原本を保存します。「新規コース」で原本から始められます。会場データはこのブラウザ内にのみ保存されます。</p></dialog>
 <dialog id="prefs"><div class="row"><b class="push">作図設定</b><button data-close>完了</button></div>
 <label>線幅<input id="width" type="range" min="1" max="5" step=".5" value="2.5"></label>
 <label>手描き補正<input id="strength" type="range" min="1" max="10" value="4"></label>
@@ -76,7 +96,7 @@ aside{align-self:start;margin-top:8px;max-height:calc(100% - 16px);overscroll-be
 <p>矢印キーで移動、Shift併用で大きく移動。ホイール・ピンチで拡大縮小。Ctrl / ⌘ ＋ Z で取り消し、Ctrl / ⌘ ＋ Y または Shift ＋ Z でやり直し。</p>
 </dialog><script>window.addEventListener('error',e=>{document.getElementById('status').textContent='実行エラー: '+e.message});
 (()=>{'use strict';const $=id=>document.getElementById(id),svg=$('svg'),art=$('art'),draft=$('draft'),NS=svg.namespaceURI;const blank=()=>({items:[[38,650],[82,650],[318,650],[362,650]].map(p=>({type:'cone',p})),width:2.5});let state=blank(),past=[],future=[],mode='draw',selected=-1,points=[],penSeen=false,gesture=null,touches=new Map(),view=[-12,-22.8,424,805.6];const copy=x=>JSON.parse(JSON.stringify(x)),distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const home=view.slice(),key='gymkhana-v21',maxBytes=2097152
+const home=view.slice(),maxBytes=2097152;let key='gymkhana-v21'
 let blocked=false,last=null,ink=[],frame=0
 const hints={draw:'手描き',curve:'通過点をタップ',line:'始点から終点へドラッグ',cone:'タップして配置',arrow:'進行方向へドラッグ',pan:'ドラッグで移動',select:'線を選んで青い点を移動'}
 function status(t){$('status').textContent=t}
@@ -92,17 +112,115 @@ function parse(raw){
  if(raw.length>maxBytes)throw Error()
  let s=JSON.parse(raw)
  if(!valid(s))throw Error()
- return {width:s.width,items:s.items.map(({type,p,a,straight,r,first,lastPoint})=>type==='route'?{type,p,straight:!!straight,r,first:first===true,lastPoint:lastPoint===true}:type==='arrow'?{type,p,a}:{type,p})}
+ return {width:s.width,...(s.plain===true?{plain:true}:{}),items:s.items.map(({type,p,a,straight,r,first,lastPoint})=>type==='route'?{type,p,straight:!!straight,r,first:first===true,lastPoint:lastPoint===true}:type==='arrow'?{type,p,a}:{type,p})}
 }
-try{last=localStorage.getItem(key);if(last!==null)state=parse(last);
+const directory='gymkhana-venues-v1', originalKey=key
+let unsaved=false;let catalog={active:'',list:[]},snapshot=null
+const current=()=>catalog.list.find(v=>v.id===catalog.active)
+const base=()=>current()?copy(current().base):blank()
+function titleVenue(){
+ $('venueQuick').textContent=(current()?.name||'標準')+' ▾';$('venues').textContent='会場ベース　'+(current()?.name||'標準')
+}
+function readVenues(){
+ snapshot=localStorage.getItem(directory)
+ if(snapshot===null)return
+ const data=JSON.parse(snapshot)
+ if(!Array.isArray(data.list)||!data.list.every(v=>typeof v.id==='string'&&/^[a-z0-9-]+$/.test(v.id)&&typeof v.name==='string'&&v.name.length<=40))throw Error()
+ const list=data.list.map(v=>({id:v.id,name:v.name,base:parse(JSON.stringify(v.base))}))
+ if(data.active!==''&&!list.some(v=>v.id===data.active))throw Error()
+ catalog={active:data.active,list}
+ if(current())key=originalKey+'-'+catalog.active
+}
+function storeVenues(next){
+ if(blocked||localStorage.getItem(directory)!==snapshot||localStorage.getItem(key)!==last)throw Error()
+ const data=JSON.stringify(next)
+ localStorage.setItem(directory,data)
+ snapshot=data;catalog=next;titleVenue()
+}
+function venueAction(fn){
+ $('venueNote').textContent=''
+ try{fn()}catch{$('venueNote').textContent='保存容量不足、データ異常、または別タブで変更されました。編集データをJSON保存してから再読み込みしてください。'}
+}
+function changeVenue(next){
+ if(points.length||gesture){$('venueNote').textContent='先に作図を確定してください。';return}
+ if(unsaved){
+   persist()
+   if(last!==JSON.stringify(state))throw Error()
+ }
+ const dest=next.list.find(v=>v.id===next.active)
+ const target=dest?originalKey+'-'+dest.id:originalKey
+ const raw=localStorage.getItem(target)
+ const work=raw===null?(dest?copy(dest.base):blank()):parse(raw)
+ storeVenues(next)
+ key=target;last=raw;state=work;past=[];future=[];draftRedo=[];points=[]
+ selected=pick=-1;adding=false;resetMarks();setView(home);render();hint()
+ $('saved').textContent=dest?.name||'標準'
+ $('venueDialog').close()
+}
+function listVenues(){
+ const list=$('venueList')
+ list.replaceChildren()
+ for(const v of [{id:'',name:'標準'},...catalog.list]){
+   const option=document.createElement('option')
+   option.value=v.id;option.textContent=v.name+(v.id===catalog.active?'（使用中）':'')
+   list.appendChild(option)
+ }
+ list.value=catalog.active
+ $('venueName').value=''
+ $('updateBase').hidden=!current()
+ $('venueNote').textContent=''
+ list.onchange()
+}
+$('venues').onclick=()=>{listVenues();$('venueDialog').showModal()}
+$('venueQuick').onclick=$('venues').onclick;
+$('venueList').onchange=()=>{
+ const id=$('venueList').value
+ $('switchVenue').disabled=id===catalog.active
+ $('renameVenue').hidden=!id
+ $('removeVenue').hidden=!id||id===catalog.active
+}
+function checkName(name){
+ if(!name||name.length>40||name==='標準'||catalog.list.some(v=>v.name===name)){
+   $('venueNote').textContent='重複しない会場名を40文字以内で入力してください。';return false
+ }
+ return true
+}
+$('switchVenue').onclick=()=>venueAction(()=>changeVenue({...catalog,active:$('venueList').value}))
+$('createVenue').onclick=()=>venueAction(()=>{
+ const name=$('venueName').value.trim()
+ if(!checkName(name))return
+ const id=crypto.randomUUID()
+ const base=$('venueSource').value==='copy'?parse(JSON.stringify(state)):{plain:true,items:[],width:2.5}
+ changeVenue({active:id,list:[...catalog.list,{id,name,base}]})
+})
+$('renameVenue').onclick=()=>venueAction(()=>{
+ const next=copy(catalog),v=next.list.find(v=>v.id===$('venueList').value)
+ const name=prompt('会場名を変更',v.name)?.trim()
+ if(!name||name===v.name||!checkName(name))return
+ v.name=name;storeVenues(next);listVenues()
+})
+$('removeVenue').onclick=()=>venueAction(()=>{
+ const id=$('venueList').value,v=catalog.list.find(v=>v.id===id)
+ if(!v||id===catalog.active||!confirm('「'+v.name+'」のベースと作業中のコースを削除します。元に戻せません。削除しますか？'))return
+ storeVenues({...catalog,list:catalog.list.filter(v=>v.id!==id)})
+ localStorage.removeItem(originalKey+'-'+id);listVenues()
+})
+$('updateBase').onclick=()=>venueAction(()=>{
+ if(points.length){$('venueNote').textContent='先に曲線を確定してください。';return}
+ if(!current()||!confirm('使用中の「'+current().name+'」のベースを現在の図面で上書きしますか？走行ラインも含みます。'))return
+ const next=copy(catalog)
+ next.list.find(v=>v.id===next.active).base=parse(JSON.stringify(state))
+ storeVenues(next);$('venueNote').textContent='ベースを更新しました。'
+})
+try{readVenues();titleVenue();last=localStorage.getItem(key);state=last===null?base():parse(last);
 $('saved').textContent=last?'前回の図面を復元':'端末内に自動保存'}
 catch{blocked=true;
 $('saved').textContent='復元不可・自動保存停止'}
-function persist(){
+function persist(){unsaved=true;
  try{
- if(blocked||localStorage.getItem(key)!==last){blocked=true;throw Error()}
+ if(blocked||localStorage.getItem(directory)!==snapshot||localStorage.getItem(key)!==last){blocked=true;throw Error()}
  const data=JSON.stringify(state)
- localStorage.setItem(key,data);last=data;
+ localStorage.setItem(key,data);last=data;unsaved=false;
 $('saved').textContent='端末内に保存済み'
  }catch{$('saved').textContent='自動保存停止・JSON保存推奨';status('自動保存できません。ファイルからJSON保存してください')}
 }
@@ -213,7 +331,7 @@ function planRoutes(){
        while(j>0&&edges[j].s>t)j--
        while(j+1<edges.length&&edges[j+1].s<=t)j++
        const e=edges[j],p=shift(e.a,e.v,(t-e.s)/e.l),[x,y]=p
-       if(x<33||x>367||y<33||y>727||Math.abs(y-650)<12||Math.abs(y-675)<20&&(Math.abs(x-60)<44||Math.abs(x-340)<44))continue
+       if(state.plain?x<12||x>388||y<12||y>748:x<33||x>367||y<33||y>727||Math.abs(y-650)<12||Math.abs(y-675)<20&&(Math.abs(x-60)<44||Math.abs(x-340)<44))continue
        if(occupied.some(q=>distance(p,q)<26))continue
        if(nearby(p).some(list=>list.some(f=>distance(p,f.a)<14&&(i!==f.i||Math.abs(f.s-t)>17||Math.abs(cross(e.v,f.v))>.55*e.l*f.l))))continue
        arrows.push({p,angle:Math.atan2(e.v[1],e.v[0])*180/Math.PI})
@@ -231,7 +349,7 @@ function paintRoute(g,d,col,info){
  for(const {p,angle} of info?.arrows||[])node('path',{...style,d:'M-5 -6 L3 0 L-5 6',transform:'translate('+p.join(' ')+') rotate('+angle+')','pointer-events':'none'},g)
 }
 
-function render(clean=false){const plan=planRoutes();art.replaceChildren();draft.replaceChildren();state.items.forEach((o,i)=>{let g=node('g',{'data-i':i},art),col=!clean&&selected===i?'#2467b1':'#111';if(o.type==='route'){let d=pathFor(o);if(!clean)node('path',{d,fill:'none',stroke:'transparent','stroke-width':18},g);paintRoute(g,d,col,plan?.get(i));}else if(o.type==='cone'){let[x,y]=o.p;if(!clean)node('circle',{cx:x,cy:y,r:14,fill:'transparent'},g);node('path',{d:'M'+x+' '+(y-12)+' L'+(x-6)+' '+(y+6)+' H'+(x+6)+' Z',fill:'white',stroke:selected===i&&!clean?col:'#e23d37','stroke-width':1.6},g)}else{if(!clean)node('circle',{cx:o.p[0],cy:o.p[1],r:14,fill:'transparent'},g);node('path',{d:'M-7 -7 L2 0 L-7 7',transform:'translate('+o.p.join(' ')+') rotate('+o.a+')',fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g)}});
+function render(clean=false){$('standardFrame').setAttribute('display',state.plain?'none':'inline');const plan=planRoutes();art.replaceChildren();draft.replaceChildren();state.items.forEach((o,i)=>{let g=node('g',{'data-i':i},art),col=!clean&&selected===i?'#2467b1':'#111';if(o.type==='route'){let d=pathFor(o);if(!clean)node('path',{d,fill:'none',stroke:'transparent','stroke-width':18},g);paintRoute(g,d,col,plan?.get(i));}else if(o.type==='cone'){let[x,y]=o.p;if(!clean)node('circle',{cx:x,cy:y,r:14,fill:'transparent'},g);node('path',{d:'M'+x+' '+(y-12)+' L'+(x-6)+' '+(y+6)+' H'+(x+6)+' Z',fill:'white',stroke:selected===i&&!clean?col:'#e23d37','stroke-width':1.6},g)}else{if(!clean)node('circle',{cx:o.p[0],cy:o.p[1],r:14,fill:'transparent'},g);node('path',{d:'M-7 -7 L2 0 L-7 7',transform:'translate('+o.p.join(' ')+') rotate('+o.a+')',fill:'none',stroke:col,'stroke-width':state.width,'stroke-linecap':'round','stroke-linejoin':'round'},g)}});
  for(const [flag,id,label,color] of [['first','startLabel','S','#007452'],['lastPoint','goalLabel','G','#bb382b']]){
    const i=state.items.findIndex(o=>o[flag])
    $(id).setAttribute('display',i<0?'inline':'none')
@@ -614,15 +732,15 @@ $('setGoal').onclick=()=>setEnd('lastPoint')
 $('reverse').onclick=()=>{const o=route();if(!o)return
  const next=copy(o);next.p.reverse();next.r?.reverse();apply(next)}
 $('rotate').onclick=()=>{if(state.items[selected]?.type==='arrow'){checkpoint();state.items[selected].a+=45;commit()}};
-$('clear').onclick=()=>{if(confirm('新規コースを作成しますか？')){draftRedo=[];checkpoint();state=blank();setView(home);selected=-1;points=[];commit()}};
+$('clear').onclick=()=>{if(confirm('「'+(current()?.name||'標準')+'」のベースから新規コースを作成しますか？作業中の図面は置き換わります。')){draftRedo=[];checkpoint();state=base();setView(home);selected=-1;points=[];commit()}};
 $('width').onchange=()=>{checkpoint();state.width=+$('width').value;commit()};function download(s,type,name){let u=URL.createObjectURL(s instanceof Blob?s:new Blob([s],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}$('save').onclick=()=>points.length?status('先に曲線を確定してください'):download(JSON.stringify(state),'application/json','course.json');
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async()=>{
- const f=$('file').files[0];if(!f)return
+ const origin=key,f=$('file').files[0];if(!f)return
  try{
  if(f.size>maxBytes)throw Error()
  const s=parse(await f.text())
- if(gesture||!confirm('現在の図面を読み込んだ内容に置き換えますか？'))return
+ if(origin!==key||gesture||!confirm('現在の図面を読み込んだ内容に置き換えますか？'))return
  draftRedo=[];checkpoint();state=s;selected=-1;points=[];setView(home);commit()
  }catch{status('読込不可。2 MB以内の対応するJSONを選んでください')}
  finally{$('file').value=''}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KmYXmTTFb/7KB4TANkkBHbFQXUvmxsm1naJiCiDbKpM='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Gymkhana Course Studio</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xBe6jN5Ew/dQ1CyAALtxYagqT0QlCqALqHSpa3ygETw='; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light dark;--bg:#e9edf3;--ink:#192435;--sub:#516074;--panel:#ffffffef;--blue:#0061cb;--hair:#10244020;--dot:#c8cfd9}
@@ -49,7 +49,7 @@ aside{align-self:start;margin-top:8px;max-height:calc(100% - 16px);overscroll-be
 #multi.active{background:#0063ce;color:white}
 @media(max-width:520px){aside{align-items:center;margin:0;max-height:none}#zoomPct{min-width:45px}}
 </style></head><body>
-<header><div class="push"><b>Course Studio</b> <small>2.6</small></div>
+<header><div class="push"><b>Course Studio</b> <small>2.6.1</small></div>
 <button id="undo" aria-label="取り消す" title="取り消す"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 7v2"/></svg></button><button id="redo" aria-label="やり直す" title="やり直す"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l6 6-6 6M20 10H10q-7 0-7 7v2"/></svg></button>
 <select id="input" aria-label="描画入力"><option value="auto">自動判別</option><option value="pen">ペンのみ作図</option><option value="all">指も作図</option></select>
 <button id="settings" aria-label="作図設定"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5m4 0h9M3 17h9m4 0h5M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></button><button id="files" class="primary" aria-label="保存・読込・書き出し"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H3v11h18V10h-2M12 15V2m-5 5 5-5 5 5"/></svg><span class="long">ファイル</span></button></header>
@@ -202,7 +202,7 @@ function planRoutes(){
  }
  // Place arrowheads after indexing all lines, including those drawn later.
  for(const [i,{edges,s,gaps,arrows}] of plan){
-   const count=Math.max(1,Math.round(s/88))
+   const count=Math.max(1,Math.round(s/176))
    if(s<34||!edges.length)continue
    let j=0
    for(let n=0;n<count;n++){
